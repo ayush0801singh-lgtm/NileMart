@@ -24,20 +24,34 @@ axiosInstance.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
+// Shared by all requests, so parallel 401s trigger only one refresh.
+let refreshPromise = null;
+
+function refreshTokens() {
+  if (!refreshPromise) {
+    const stored = JSON.parse(localStorage.getItem('nilemart_tokens'));
+    refreshPromise = axios
+      .post(`${API_BASE_URL}/auth/token/refresh/`, { refresh: stored.refresh })
+      .then(({ data }) => {
+        // data holds the new access AND the new refresh token.
+        localStorage.setItem('nilemart_tokens', JSON.stringify({ ...stored, ...data }));
+        return data.access;
+      })
+      .finally(() => { refreshPromise = null; });
+  }
+  return refreshPromise;
+}
+
 axiosInstance.interceptors.response.use(
   (response) => response,
   async (error) => {
     const original = error.config;
     if (error.response?.status === 401 && !original._retry) {
       original._retry = true;
-      const stored = localStorage.getItem('nilemart_tokens');
-      if (stored) {
+      if (localStorage.getItem('nilemart_tokens')) {
         try {
-          const { refresh } = JSON.parse(stored);
-          const { data } = await axios.post(`${API_BASE_URL}/auth/token/refresh/`, { refresh });
-          const updated = { ...JSON.parse(stored), access: data.access };
-          localStorage.setItem('nilemart_tokens', JSON.stringify(updated));
-          original.headers.Authorization = `Bearer ${data.access}`;
+          const access = await refreshTokens();
+          original.headers.Authorization = `Bearer ${access}`;
           return axiosInstance(original);
         } catch {
           localStorage.removeItem('nilemart_tokens');

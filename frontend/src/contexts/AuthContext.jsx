@@ -14,7 +14,8 @@ export function AuthProvider({ children }) {
     if (stored) {
       try {
         const parsed = JSON.parse(stored);
-        const decoded = jwtDecode(parsed.access);
+        // Stay logged in while the refresh token is valid.
+        const decoded = jwtDecode(parsed.refresh);
         if (decoded.exp * 1000 > Date.now()) {
           setTokens(parsed);
           setUser(JSON.parse(localStorage.getItem('nilemart_user') || 'null'));
@@ -42,8 +43,10 @@ export function AuthProvider({ children }) {
 
   const logout = useCallback(async () => {
     try {
-      if (tokens?.refresh) {
-        await authService.logout(tokens.refresh);
+      // Read storage: the refresh token rotates, so React state can be stale.
+      const latest = JSON.parse(localStorage.getItem('nilemart_tokens') || 'null');
+      if (latest?.refresh) {
+        await authService.logout(latest.refresh);
       }
     } finally {
       localStorage.removeItem('nilemart_tokens');
@@ -51,7 +54,7 @@ export function AuthProvider({ children }) {
       setTokens(null);
       setUser(null);
     }
-  }, [tokens]);
+  }, []);
 
   const updateTokens = useCallback((newTokens) => {
     localStorage.setItem('nilemart_tokens', JSON.stringify(newTokens));
