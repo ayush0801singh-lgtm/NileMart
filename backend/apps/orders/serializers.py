@@ -44,6 +44,21 @@ class OrderSerializer(serializers.ModelSerializer):
         fields = ['id', 'customer', 'customer_email', 'status', 'status_display', 'shipping_address', 'total_price', 'notes', 'items', 'created_at', 'updated_at']
         read_only_fields = ['id', 'customer', 'customer_email', 'total_price', 'status_display', 'items', 'created_at', 'updated_at']
 
+class VendorOrderSerializer(OrderSerializer):
+    """An order as one vendor may see it: only their items and their total."""
+    items = serializers.SerializerMethodField()
+    total_price = serializers.SerializerMethodField()
+
+    def _own_items(self, order):
+        vendor_id = self.context['vendor'].pk
+        return [i for i in order.items.all() if i.vendor_id == vendor_id]
+
+    def get_items(self, order):
+        return OrderItemSerializer(self._own_items(order), many=True).data
+
+    def get_total_price(self, order):
+        return f'{sum(i.subtotal for i in self._own_items(order)):.2f}'
+
 class CheckoutSerializer(serializers.Serializer):
     shipping_address = serializers.CharField(min_length=10)
     notes = serializers.CharField(required=False, allow_blank=True, default='')

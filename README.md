@@ -1,6 +1,6 @@
 # NileMart — Multi-Vendor E-Commerce Platform
 
-A production-ready, full-stack multi-vendor e-commerce platform with role-based access control, Redis caching, a 3-level referral wallet system, Prime membership, and separate dashboards for Customers, Vendors, and Admins.
+A full-stack multi-vendor e-commerce platform with role-based access control, Redis caching, a 2-level referral wallet system, Prime membership, and separate dashboards for Customers, Vendors, and Admins.
 
 ---
 
@@ -9,7 +9,7 @@ A production-ready, full-stack multi-vendor e-commerce platform with role-based 
 | Layer       | Technology                                      |
 |-------------|-------------------------------------------------|
 | Backend     | Django 4.2 + Django REST Framework              |
-| Auth        | SimpleJWT (sliding refresh + token blacklist)   |
+| Auth        | SimpleJWT (rotating refresh + token blacklist)   |
 | Database    | PostgreSQL                                      |
 | Cache       | Redis (cache-aside with PostgreSQL fallback)    |
 | Frontend    | React 18 + Bootstrap 5                          |
@@ -79,10 +79,9 @@ cp .env.example .env
 # Edit .env with your PostgreSQL credentials, Redis URL, and SECRET_KEY
 
 # 4. Create PostgreSQL database
-psql -U postgres -c "CREATE DATABASE nilemart;"
+psql -U postgres -c "CREATE DATABASE nilemart_db;"
 
 # 5. Run migrations
-python manage.py makemigrations accounts products orders wallets memberships
 python manage.py migrate
 
 # 6. Create a superuser (Admin role)

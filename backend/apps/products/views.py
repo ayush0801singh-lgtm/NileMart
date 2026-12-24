@@ -11,6 +11,7 @@ from .serializers import CategorySerializer, ProductSerializer, ProductWriteSeri
 class CategoryListView(generics.ListCreateAPIView):
     queryset = Category.objects.all()
     serializer_class = CategorySerializer
+    pagination_class = None
 
     def get_permissions(self):
         if self.request.method == 'GET':
